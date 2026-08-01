@@ -19,10 +19,12 @@ const migrate = require('./migrate');
 const seed = require('./seed');
 const mountRoutes = require('./routes');
 const { sweep } = require('./logic');
+const { ensureIcons } = require('./icons');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 
 async function main(){
+  ensureIcons(path.join(__dirname, '..', 'public', 'icons'));
   await migrate.run();
   await seed.run();
 
