@@ -15,9 +15,16 @@ async function init(){
   const url = process.env.DATABASE_URL;
   if (url){
     const postgres = require('postgres');
+    /* TLS only for dotted public hostnames; private-network hosts (e.g. Render
+       internal "dpg-xxxx-a") and localhost speak plain TCP. */
+    let host = '';
+    try { host = new URL(url).hostname; } catch (e){}
+    const useTls = host.includes('.') && !/^(localhost|127\.0\.0\.1)$/.test(host);
+    console.log('[db] connecting to postgres host "' + host + '" (tls: ' + useTls + ')…');
     const sql = postgres(url, {
       max: 10,
-      ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false },
+      ssl: useTls ? { rejectUnauthorized: false } : false,
+      connect_timeout: 15,
       onnotice: () => {}
     });
     _q = async (text, params = []) => {
