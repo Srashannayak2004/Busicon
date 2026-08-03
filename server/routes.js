@@ -603,4 +603,17 @@ module.exports = function mount(app){
   });
 
   app.get('/api/health', async (req, res) => res.json({ ok: true, ts: Date.now() }));
+
+  /* Digital Asset Links — lets the Play Store TWA app open full-screen without browser chrome.
+     Configure via env: ASSETLINKS_SHA256 (comma-separated SHA-256 cert fingerprints from
+     Play Console → Setup → App signing) and optionally ANDROID_PACKAGE_ID. */
+  app.get('/.well-known/assetlinks.json', async (req, res) => {
+    const prints = String(process.env.ASSETLINKS_SHA256 || '').split(',').map(s => s.trim()).filter(Boolean);
+    const pkg = process.env.ANDROID_PACKAGE_ID || 'com.busicon.app';
+    if (!prints.length) return res.json({ error: 'Not configured — set the ASSETLINKS_SHA256 env var to your Play app-signing SHA-256 fingerprint(s)' }, 404);
+    res.json([{
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: prints }
+    }]);
+  });
 };
